@@ -74,13 +74,13 @@ func copySlice(origSlice []int) []int {
 	return newSlice
 }
 
-func copyPresentBuild(presentBuild [][]int) [][]int {
-	var newPresentBuild [][]int
-	for _, bitSlice := range presentBuild {
+func copy2DSlice(slice2D [][]int) [][]int {
+	var new2DSlice [][]int
+	for _, bitSlice := range slice2D {
 		copyBitSlice := copySlice(bitSlice)
-		newPresentBuild = append(newPresentBuild, copyBitSlice)
+		new2DSlice = append(new2DSlice, copyBitSlice)
 	}
-	return newPresentBuild
+	return new2DSlice
 }
 
 func initializeRegion(tree Tree) [][]int {
@@ -101,10 +101,78 @@ func presentsLeft(presents []int) bool {
 	return false
 }
 
+func validPlacement(present [][]int, region [][]int, location []int) bool {
+	for i := range 3 {
+		if location[0]+i >= len(region) {
+			return false
+		}
+		for j := range 3 {
+			if location[1]+j >= len(region[i]) {
+				return false
+			}
+
+			if present[i][j] == 1 && region[location[0]+i][location[1]+j] == 1 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func placeTile(present [][]int, region [][]int, location []int) [][]int {
+	newRegion := copy2DSlice(region)
+	for i := range 3 {
+		for j := range 3 {
+			if present[i][j] == 1 {
+				newRegion[location[0]+i][location[1]+j] = present[i][j]
+			}
+		}
+	}
+	return newRegion
+}
+
 func canFitPresents(presents []int, region [][]int, presentMap map[int]*Present) bool {
+	// for _, line := range region {
+	// 	fmt.Println(line)
+	// }
+	// fmt.Println(presents)
+	// var test int
+	// fmt.Scan(&test)
+
 	if !presentsLeft(presents) {
 		return true
 	}
+
+	for presentID, count := range presents {
+		if count == 0 {
+			continue
+		}
+
+		present := presentMap[presentID]
+		for _, presentRotation := range present.Rotations {
+			for i := range len(region) {
+				for j := range len(region[i]) {
+					if region[i][j] != 1 {
+						if validPlacement(presentRotation, region, []int{i, j}) {
+							newRegion := placeTile(presentRotation, region, []int{i, j})
+							updatedPresents := copySlice(presents)
+							updatedPresents[presentID] = count - 1
+							if canFitPresents(updatedPresents, newRegion, presentMap) {
+								return true
+							} else {
+								continue
+							}
+						} else {
+							continue
+						}
+					} else {
+						continue
+					}
+				}
+			}
+		}
+	}
+	return false
 }
 
 func main() {
@@ -119,7 +187,7 @@ func main() {
 
 	for _, line := range presentData {
 		if line == "" {
-			newPresent := Present{ID: currentID, Tile: copyPresentBuild(presentBuild)}
+			newPresent := Present{ID: currentID, Tile: copy2DSlice(presentBuild)}
 			presentMap[currentID] = &newPresent
 			presentBuild = presentBuild[:0]
 		} else if line[len(line)-1] == ':' {
